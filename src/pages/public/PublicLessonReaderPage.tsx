@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiFetch } from '../../lib/api';
 import { Lesson, Book } from '../../types';
+import { extractYouTubeVideoId } from '../../components/editor/YouTubeVideoSection';
 import { useAuth } from '../../context/AuthContext';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/Toast';
@@ -85,6 +86,9 @@ export const PublicLessonReaderPage: React.FC = () => {
   const videoMedia = lesson.media?.filter((m) => m.type === 'VIDEO') || [];
   const pdfMedia = lesson.media?.filter((m) => m.type === 'PDF') || [];
 
+  const resolvedVideoId =
+    lesson.youtubeVideoId || (lesson.youtubeUrl ? extractYouTubeVideoId(lesson.youtubeUrl) : null);
+
   const currentLessonNum = lesson.lessonNumber || lesson.order || 1;
   const totalLessons = navigation.siblingLessons?.length || 1;
   const readingPercent = Math.round((currentLessonNum / totalLessons) * 100);
@@ -148,7 +152,7 @@ export const PublicLessonReaderPage: React.FC = () => {
         </div>
 
         {/* YouTube Video Player Embed */}
-        {lesson.youtubeVideoId && (
+        {resolvedVideoId ? (
           <div className="space-y-3">
             <h3 className="font-serif font-bold text-lg text-stone-900 flex items-center gap-2">
               <div className="p-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600">
@@ -160,7 +164,7 @@ export const PublicLessonReaderPage: React.FC = () => {
             </h3>
             <div className="relative w-full aspect-video overflow-hidden rounded-2xl border border-stone-200 bg-stone-900 shadow-editorial">
               <iframe
-                src={`https://www.youtube.com/embed/${encodeURIComponent(lesson.youtubeVideoId)}`}
+                src={`https://www.youtube.com/embed/${encodeURIComponent(resolvedVideoId)}`}
                 title={lesson.title}
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
@@ -168,7 +172,11 @@ export const PublicLessonReaderPage: React.FC = () => {
               />
             </div>
           </div>
-        )}
+        ) : videoMedia.length === 0 ? (
+          <div className="rounded-2xl border border-stone-200/80 bg-stone-50/70 px-5 py-4 text-sm text-stone-500 font-medium">
+            No video lecture is attached to this chapter yet.
+          </div>
+        ) : null}
 
         {/* Legacy Video Attachments */}
         {videoMedia.length > 0 && (

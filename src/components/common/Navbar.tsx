@@ -4,6 +4,7 @@ import { Badge } from '../ui/Badge';
 import { BookOpen, LogOut, Menu, X, Shield, LogIn, ChevronDown, CheckSquare } from 'lucide-react';
 import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
+import sunlightLogo from '../../assets/sunlight-logo.png';
 
 interface NavbarProps {
   onToggleSidebar?: () => void;
@@ -55,17 +56,27 @@ export const Navbar: React.FC<NavbarProps> = ({ onToggleSidebar }) => {
           )}
 
           <Link to={getHomeLink()} className="flex items-center gap-3 group">
-            <div className="w-10 h-10 rounded-xl bg-stone-900 flex items-center justify-center text-orange-500 shadow-book group-hover:bg-stone-800 transition-all duration-300 group-hover:scale-105">
-              <BookOpen className="w-5 h-5 fill-current" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-serif font-bold text-xl text-stone-900 tracking-tight leading-none">
-                Hopenix<span className="text-orange-500">.</span>
-              </span>
-              <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest mt-1">
-                Digital Publishing
-              </span>
-            </div>
+            {isAdmin || isEditor ? (
+              <>
+                <div className="w-10 h-10 rounded-xl bg-stone-900 flex items-center justify-center text-orange-500 shadow-book group-hover:bg-stone-800 transition-all duration-300 group-hover:scale-105">
+                  <BookOpen className="w-5 h-5 fill-current" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="font-serif font-bold text-xl text-stone-900 tracking-tight leading-none">
+                    Hopenix<span className="text-orange-500">.</span>
+                  </span>
+                  <span className="text-[10px] font-bold text-stone-400 uppercase tracking-widest mt-1">
+                    Digital Publishing
+                  </span>
+                </div>
+              </>
+            ) : (
+              <img
+                src={sunlightLogo}
+                alt="Sunlight"
+                className="h-9 sm:h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+              />
+            )}
           </Link>
 
           {/* Desktop Navigation Links (Role Scoped) */}

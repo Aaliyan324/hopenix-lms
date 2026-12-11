@@ -55,7 +55,21 @@ export const YouTubeVideoSection: React.FC<YouTubeVideoSectionProps> = ({ youtub
     setIsEditing(!youtubeUrl);
   }, [youtubeUrl]);
 
-  const handleAddOrUpdate = (e?: React.FormEvent) => {
+  const handleInputChange = (val: string) => {
+    setInputUrl(val);
+    if (error) setError(null);
+    const trimmed = val.trim();
+    if (!trimmed) {
+      onChange(null, null);
+      return;
+    }
+    const vid = extractYouTubeVideoId(trimmed);
+    if (vid) {
+      onChange(trimmed, vid);
+    }
+  };
+
+  const handleAddOrUpdate = (e?: React.FormEvent | React.MouseEvent) => {
     if (e) e.preventDefault();
     setError(null);
 
@@ -155,7 +169,7 @@ export const YouTubeVideoSection: React.FC<YouTubeVideoSectionProps> = ({ youtub
           </div>
         </div>
       ) : (
-        <form onSubmit={handleAddOrUpdate} className="space-y-4">
+        <div className="space-y-4">
           <div className="space-y-2">
             <label className="block text-sm font-semibold text-stone-700 font-['Poppins',sans-serif]">
               YouTube Video URL
@@ -167,15 +181,19 @@ export const YouTubeVideoSection: React.FC<YouTubeVideoSectionProps> = ({ youtub
                   type="text"
                   placeholder="https://www.youtube.com/watch?v=VIDEO_ID"
                   value={inputUrl}
-                  onChange={(e) => {
-                    setInputUrl(e.target.value);
-                    if (error) setError(null);
+                  onChange={(e) => handleInputChange(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleAddOrUpdate();
+                    }
                   }}
                   className="w-full bg-orange-50/30 border border-stone-200/80 focus:border-orange-500 rounded-xl pl-10 pr-4 py-2.5 text-sm text-stone-900 placeholder-stone-400 outline-none transition-colors font-['Inter',sans-serif]"
                 />
               </div>
               <button
-                type="submit"
+                type="button"
+                onClick={handleAddOrUpdate}
                 className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-orange-500/25 whitespace-nowrap font-['Poppins',sans-serif]"
               >
                 <Youtube className="w-4 h-4" />
@@ -199,7 +217,7 @@ export const YouTubeVideoSection: React.FC<YouTubeVideoSectionProps> = ({ youtub
               </span>
             </p>
           </div>
-        </form>
+        </div>
       )}
     </div>
   );

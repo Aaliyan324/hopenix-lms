@@ -68,6 +68,17 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-stone-200/80 dark:border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 dark:text-stone-400 font-medium">
           <p>© {new Date().getFullYear()} Hopenix Digital Publishing. All rights reserved.</p>
+          <p className="text-stone-500 dark:text-stone-400">
+            Powered by{' '}
+            <a
+              href="https://hopenix.com"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-stone-700 dark:text-stone-200 hover:text-orange-600 dark:hover:text-orange-400 transition-colors"
+            >
+              Hopenix
+            </a>
+          </p>
           <p className="flex items-center gap-1.5 text-stone-500 dark:text-stone-400">
             Designed for modern reading experiences with <Heart className="w-3.5 h-3.5 text-orange-500 fill-orange-500 inline" />
           </p>
