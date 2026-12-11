@@ -7,6 +7,7 @@ import { Navbar } from './components/common/Navbar';
 import { Sidebar } from './components/common/Sidebar';
 import { Footer } from './components/common/Footer';
 
+
 import { ScrollToTop } from './components/common/ScrollToTop';
 
 // Public Direct QR Access Pages & Auth
