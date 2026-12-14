@@ -78,10 +78,14 @@ export const App: React.FC = () => {
               
               {/* Canonical Company-Based Routes for Books & Lessons */}
               <Route path="/:company/books/:slug" element={<PublicBookDetailPage />} />
-              <Route path="/:company/books/:slug/lessons/:lessonNumber" element={<PublicLessonReaderPage />} />
+              <Route path="/:company/books/:slug/lessons/:lessonId" element={<PublicLessonReaderPage />} />
 
               {/* Direct Legacy QR Code Access Paths for Backward Compatibility */}
               <Route path="/books/:slug" element={<PublicBookDetailPage />} />
+              <Route path="/books/:slug/lessons/:lessonId" element={<PublicLessonReaderPage />} />
+
+              {/* Legacy lessonNumber routes for backward compatibility with existing QR codes */}
+              <Route path="/:company/books/:slug/lessons/:lessonNumber" element={<PublicLessonReaderPage />} />
               <Route path="/books/:slug/lessons/:lessonNumber" element={<PublicLessonReaderPage />} />
               
               {/* Legacy course route redirects */}

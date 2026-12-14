@@ -124,7 +124,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen = true, onClose, onTogg
 
         {/* Footer info badge */}
         <div className="p-5 border-t border-stone-100 dark:border-stone-800 text-[11px] text-stone-500 dark:text-stone-400 text-center space-y-1 bg-stone-50/50 dark:bg-stone-900/50">
-          <p className="font-bold text-stone-800 dark:text-stone-200">Hopenix E-Book Portal</p>
+          <p className="font-bold text-stone-800 dark:text-stone-200">Sunlight Ink Publishers</p>
           <p className="text-[10px] text-orange-600 dark:text-orange-400 font-semibold tracking-wider uppercase flex items-center justify-center gap-1">
             <Sparkles className="w-3 h-3" /> Digital Library Engine
           </p>

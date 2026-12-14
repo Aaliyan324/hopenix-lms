@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 
 export const PublicLessonReaderPage: React.FC = () => {
-  const { slug, lessonNumber } = useParams<{ slug: string; lessonNumber: string }>();
+  const { slug, lessonId, lessonNumber } = useParams<{ slug: string; lessonId?: string; lessonNumber?: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -36,36 +36,52 @@ export const PublicLessonReaderPage: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
-    if (slug && lessonNumber) {
+    if (slug && (lessonId || lessonNumber)) {
       fetchBookAndLesson();
     }
-  }, [slug, lessonNumber]);
+  }, [slug, lessonId, lessonNumber]);
 
   const fetchBookAndLesson = async () => {
     try {
       setLoading(true);
 
-      const bookData = await apiFetch<{ book: Book }>(`/books/${slug}`);
-      setBook(bookData.book);
+      // If lessonId is provided (UUID), fetch directly by ID
+      if (lessonId && lessonId.length > 10) {
+        const lessonData = await apiFetch<{
+          lesson: Lesson;
+          navigation: { prevLesson?: Lesson; nextLesson?: Lesson; siblingLessons?: Lesson[] };
+        }>(`/lessons/${lessonId}`);
 
-      const targetNum = parseInt(lessonNumber || '1', 10);
-      const matchedLesson =
-        bookData.book.lessons?.find((l) => l.lessonNumber === targetNum || l.order === targetNum) ||
-        bookData.book.lessons?.[0];
+        setLesson(lessonData.lesson);
+        setNavigation(lessonData.navigation);
 
-      if (!matchedLesson) {
-        toast('Chapter not found.', 'error');
-        setLoading(false);
-        return;
+        // Fetch book data separately
+        const bookData = await apiFetch<{ book: Book }>(`/books/${slug}`);
+        setBook(bookData.book);
+      } else {
+        // Legacy: find lesson by lessonNumber
+        const bookData = await apiFetch<{ book: Book }>(`/books/${slug}`);
+        setBook(bookData.book);
+
+        const targetNum = parseInt(lessonNumber || '1', 10);
+        const matchedLesson =
+          bookData.book.lessons?.find((l) => l.lessonNumber === targetNum || l.order === targetNum) ||
+          bookData.book.lessons?.[0];
+
+        if (!matchedLesson) {
+          toast('Chapter not found.', 'error');
+          setLoading(false);
+          return;
+        }
+
+        const lessonData = await apiFetch<{
+          lesson: Lesson;
+          navigation: { prevLesson?: Lesson; nextLesson?: Lesson; siblingLessons?: Lesson[] };
+        }>(`/lessons/${matchedLesson.id}`);
+
+        setLesson(lessonData.lesson);
+        setNavigation(lessonData.navigation);
       }
-
-      const lessonData = await apiFetch<{
-        lesson: Lesson;
-        navigation: { prevLesson?: Lesson; nextLesson?: Lesson; siblingLessons?: Lesson[] };
-      }>(`/lessons/${matchedLesson.id}`);
-
-      setLesson(lessonData.lesson);
-      setNavigation(lessonData.navigation);
     } catch (err: any) {
       toast(err.message || 'Failed to load chapter content.', 'error');
     } finally {
@@ -284,7 +300,7 @@ export const PublicLessonReaderPage: React.FC = () => {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-stone-200">
           {navigation.prevLesson ? (
             <Link
-              to={`/${companySlug}/books/${slug}/lessons/${navigation.prevLesson.lessonNumber || navigation.prevLesson.order}`}
+              to={`/${companySlug}/books/${slug}/lessons/${navigation.prevLesson.id}`}
               className="inline-flex items-center gap-2 px-5 py-2.5 bg-white border border-stone-200 hover:border-orange-300 hover:bg-orange-50 rounded-xl text-sm font-semibold text-stone-700 hover:text-orange-600 transition-all shadow-sm w-full sm:w-auto justify-center"
             >
               <ChevronLeft className="w-4 h-4" /> Previous Chapter
@@ -295,7 +311,7 @@ export const PublicLessonReaderPage: React.FC = () => {
 
           {navigation.nextLesson && (
             <Link
-              to={`/${companySlug}/books/${slug}/lessons/${navigation.nextLesson.lessonNumber || navigation.nextLesson.order}`}
+              to={`/${companySlug}/books/${slug}/lessons/${navigation.nextLesson.id}`}
               className="inline-flex items-center gap-2 px-6 py-2.5 bg-orange-500 hover:bg-orange-600 rounded-xl text-sm font-semibold text-white transition-all shadow-lg shadow-orange-500/25 active:scale-[0.99] w-full sm:w-auto justify-center"
             >
               Next Chapter <ChevronRight className="w-4 h-4" />
@@ -332,7 +348,7 @@ export const PublicLessonReaderPage: React.FC = () => {
             return (
               <Link
                 key={s.id}
-                to={`/${companySlug}/books/${slug}/lessons/${num}`}
+                to={`/${companySlug}/books/${slug}/lessons/${s.id}`}
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center justify-between p-3 rounded-xl border text-sm transition-all ${
                   isActive
