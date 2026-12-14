@@ -166,7 +166,7 @@ export const PublicBookDetailPage: React.FC = () => {
             <div className="pt-2">
               {firstLesson && (
                 <Link
-                  to={`/${companySlug}/books/${book.slug}/lessons/${firstLesson.id}`}
+                  to={`/${companySlug}/books/${book.slug}/lessons/${firstLesson.lessonNumber || firstLesson.order}`}
                   className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-orange-600 hover:bg-orange-700 text-white text-sm font-semibold rounded-2xl transition-all shadow-lg shadow-orange-600/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 active:scale-[0.99]"
                 >
                   <BookOpen className="w-4 h-4" />
@@ -201,7 +201,7 @@ export const PublicBookDetailPage: React.FC = () => {
             return (
               <Link
                 key={lesson.id}
-                to={`/${companySlug}/books/${book.slug}/lessons/${lesson.id}`}
+                to={`/${companySlug}/books/${book.slug}/lessons/${lessonNum}`}
                 className="flex flex-col sm:flex-row sm:items-center justify-between p-4 sm:p-5 rounded-2xl border border-stone-200/80 bg-white hover:border-orange-300 hover:shadow-editorial transition-all group"
               >
                 <div className="flex items-center gap-4 mb-2 sm:mb-0">

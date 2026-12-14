@@ -35,8 +35,6 @@ import {
   ChevronRight,
   Search,
   Filter,
-  GripVertical,
-  Hash,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -55,15 +53,6 @@ export const AdminBookDetailPage: React.FC = () => {
   const [lessonSearch, setLessonSearch] = useState('');
   const [filteredLessons, setFilteredLessons] = useState<Lesson[]>([]);
   const [filterStatus, setFilterStatus] = useState<'all' | 'published' | 'draft'>('all');
-
-  // Lesson number editing state
-  const [editingLessonNumber, setEditingLessonNumber] = useState<{ id: string; number: number } | null>(null);
-  const [newLessonNumber, setNewLessonNumber] = useState('');
-  const [savingLessonNumber, setSavingLessonNumber] = useState(false);
-
-  // Lesson reordering state
-  const [reorderMode, setReorderMode] = useState(false);
-  const [savingReorder, setSavingReorder] = useState(false);
 
   // Book Edit Form state
   const [title, setTitle] = useState('');
@@ -302,58 +291,6 @@ export const AdminBookDetailPage: React.FC = () => {
   const clearLessonSearch = () => {
     setLessonSearch('');
     setFilterStatus('all');
-  };
-
-  const handleEditLessonNumber = async (lessonId: string, newNumber: number) => {
-    try {
-      setSavingLessonNumber(true);
-      await apiFetch(`/lessons/${lessonId}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ lessonNumber: newNumber }),
-      });
-      toast('Lesson number updated successfully!', 'success');
-      setEditingLessonNumber(null);
-      setNewLessonNumber('');
-      fetchBook();
-    } catch (err: any) {
-      toast(err.message || 'Failed to update lesson number.', 'error');
-    } finally {
-      setSavingLessonNumber(false);
-    }
-  };
-
-  const handleReorderLessons = async () => {
-    try {
-      setSavingReorder(true);
-      const items = book.lessons?.map((lesson, index) => ({
-        id: lesson.id,
-        order: index + 1,
-        lessonNumber: lesson.lessonNumber,
-      })) || [];
-
-      await apiFetch('/lessons/reorder', {
-        method: 'POST',
-        body: JSON.stringify({ items }),
-      });
-      toast('Lessons reordered successfully!', 'success');
-      setReorderMode(false);
-      fetchBook();
-    } catch (err: any) {
-      toast(err.message || 'Failed to reorder lessons.', 'error');
-    } finally {
-      setSavingReorder(false);
-    }
-  };
-
-  const moveLesson = (index: number, direction: 'up' | 'down') => {
-    if (!book.lessons) return;
-    const newLessons = [...book.lessons];
-    const newIndex = direction === 'up' ? index - 1 : index + 1;
-
-    if (newIndex < 0 || newIndex >= newLessons.length) return;
-
-    [newLessons[index], newLessons[newIndex]] = [newLessons[newIndex], newLessons[index]];
-    setBook({ ...book, lessons: newLessons });
   };
 
   if (loading || !book) {
@@ -663,31 +600,16 @@ export const AdminBookDetailPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              {!lessonSearch && filterStatus === 'all' && (
-                <button
-                  onClick={() => setReorderMode(!reorderMode)}
-                  className={`inline-flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-semibold rounded-xl transition-all font-['Poppins',sans-serif] ${
-                    reorderMode
-                      ? 'bg-stone-900 text-white'
-                      : 'bg-stone-100 text-stone-700 hover:bg-stone-200'
-                  }`}
-                >
-                  <GripVertical className="w-4 h-4" />
-                  {reorderMode ? 'Reordering...' : 'Reorder'}
-                </button>
-              )}
-              <button
-                onClick={() => {
-                  resetLessonForm();
-                  setIsLessonModalOpen(true);
-                }}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-orange-500/25 font-['Poppins',sans-serif]"
-              >
-                <Plus className="w-4 h-4" />
-                Add New Lesson
-              </button>
-            </div>
+            <button
+              onClick={() => {
+                resetLessonForm();
+                setIsLessonModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-orange-500/25 font-['Poppins',sans-serif]"
+            >
+              <Plus className="w-4 h-4" />
+              Add New Lesson
+            </button>
           </div>
 
           {/* Search and Filter Bar */}
@@ -790,64 +712,16 @@ export const AdminBookDetailPage: React.FC = () => {
                 </button>
               </div>
             ) : (
-              (reorderMode ? book.lessons : filteredLessons).map((lesson, idx) => {
+              filteredLessons.map((lesson, idx) => {
                 const num = lesson.lessonNumber || idx + 1;
-                const isEditing = editingLessonNumber?.id === lesson.id;
                 return (
                   <div
                     key={lesson.id}
-                    className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-orange-50/30 border border-orange-100/60 rounded-2xl hover:bg-white hover:border-orange-200 hover:shadow-[0_4px_20px_rgba(249,115,22,0.08)] transition-all duration-200 group ${
-                      reorderMode ? 'cursor-move' : ''
-                    }`}
+                    className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-4 bg-orange-50/30 border border-orange-100/60 rounded-2xl hover:bg-white hover:border-orange-200 hover:shadow-[0_4px_20px_rgba(249,115,22,0.08)] transition-all duration-200 group"
                   >
                     <div className="flex items-center gap-4 min-w-0">
-                      {reorderMode && (
-                        <div className="flex flex-col gap-1">
-                          <button
-                            onClick={() => moveLesson(idx, 'up')}
-                            disabled={idx === 0}
-                            className="p-1 text-stone-400 hover:text-stone-700 disabled:opacity-30 disabled:cursor-not-allowed"
-                          >
-                            <ChevronRight className="w-4 h-4 -rotate-90" />
-                          </button>
-                          <button
-                            onClick={() => moveLesson(idx, 'down')}
-                            disabled={idx === (book.lessons?.length || 0) - 1}
-                            className="p-1 text-stone-400 hover:text-stone-700 disabled:opacity-30 disabled:cursor-not-allowed"
-                          >
-                            <ChevronRight className="w-4 h-4 rotate-90" />
-                          </button>
-                        </div>
-                      )}
                       <span className="w-9 h-9 rounded-xl bg-orange-100 border border-orange-200 flex items-center justify-center font-bold text-sm text-orange-700 font-['Poppins',sans-serif] flex-shrink-0">
-                        {isEditing ? (
-                          <input
-                            type="number"
-                            value={newLessonNumber}
-                            onChange={(e) => setNewLessonNumber(e.target.value)}
-                            className="w-8 h-8 text-center text-sm font-bold text-orange-700 bg-white border border-orange-300 rounded-lg outline-none focus:ring-2 focus:ring-orange-500"
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' && newLessonNumber) {
-                                handleEditLessonNumber(lesson.id, parseInt(newLessonNumber, 10));
-                              } else if (e.key === 'Escape') {
-                                setEditingLessonNumber(null);
-                                setNewLessonNumber('');
-                              }
-                            }}
-                            autoFocus
-                          />
-                        ) : (
-                          <button
-                            onClick={() => {
-                              setEditingLessonNumber({ id: lesson.id, number: num });
-                              setNewLessonNumber(String(num));
-                            }}
-                            className="hover:bg-orange-200 rounded-lg transition-colors"
-                            title="Click to edit lesson number"
-                          >
-                            {num}
-                          </button>
-                        )}
+                        {num}
                       </span>
 
                       <div className="min-w-0">
@@ -863,9 +737,7 @@ export const AdminBookDetailPage: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      {!reorderMode && (
-                        <>
-                          <Badge variant={lesson.published ? 'success' : 'warning'} size="sm" className={`font-['Inter',sans-serif'] text-[10px] ${
+                      <Badge variant={lesson.published ? 'success' : 'warning'} size="sm" className={`font-['Inter',sans-serif'] text-[10px] ${
                         lesson.published 
                           ? 'bg-emerald-100 text-emerald-700 border-emerald-200' 
                           : 'bg-amber-100 text-amber-700 border-amber-200'
@@ -898,32 +770,12 @@ export const AdminBookDetailPage: React.FC = () => {
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                        </>
-                      )}
                     </div>
                   </div>
                 );
               })
             )}
           </div>
-
-          {reorderMode && (
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-orange-100">
-              <button
-                onClick={() => setReorderMode(false)}
-                className="px-4 py-2 border border-stone-200 bg-white hover:bg-stone-50 text-stone-700 font-semibold rounded-xl text-sm transition-all"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleReorderLessons}
-                disabled={savingReorder}
-                className="px-4 py-2 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-semibold rounded-xl text-sm transition-all shadow-md shadow-orange-500/25 disabled:opacity-50"
-              >
-                {savingReorder ? 'Saving...' : 'Save Order'}
-              </button>
-            </div>
-          )}
         </div>
 
         {/* Add Lesson Modal */}

@@ -455,8 +455,7 @@ router.get('/:id/qr', async (req: AuthenticatedRequest, res: Response) => {
     const protocol = req.protocol === 'https' || host.includes('vercel.app') ? 'https' : 'http';
     const baseUrl = process.env.VITE_APP_URL || `${protocol}://${host}`;
     const companySlug = slugify(lesson.course.companyName || 'hopenix');
-    // Use lesson ID (immutable) instead of lessonNumber for QR code URLs to preserve QR codes when numbering changes
-    const lessonUrl = `${baseUrl}/${companySlug}/books/${lesson.course.slug}/lessons/${lesson.id}`;
+    const lessonUrl = `${baseUrl}/${companySlug}/books/${lesson.course.slug}/lessons/${lesson.lessonNumber}`;
 
     const persistentQr = lesson.qrCode;
 
@@ -526,15 +525,14 @@ router.post('/:id/qr', authenticateToken, requireRole('ADMIN'), async (req: Auth
     const protocol = req.protocol === 'https' || host.includes('vercel.app') ? 'https' : 'http';
     const baseUrl = process.env.VITE_APP_URL || `${protocol}://${host}`;
     const companySlug = slugify(lesson.course.companyName || 'hopenix');
-    // Use lesson ID (immutable) instead of lessonNumber for QR code URLs to preserve QR codes when numbering changes
-    const lessonUrl = `${baseUrl}/${companySlug}/books/${lesson.course.slug}/lessons/${lesson.id}`;
+    const lessonUrl = `${baseUrl}/${companySlug}/books/${lesson.course.slug}/lessons/${lesson.lessonNumber}`;
 
     let savedQrImageUrl = lesson.qrCode?.imageUrl || lesson.qrCodeUrl;
 
     if (qrDataUrl && qrDataUrl.startsWith('data:image/')) {
       const base64Data = qrDataUrl.replace(/^data:image\/\w+;base64,/, '');
       const buffer = Buffer.from(base64Data, 'base64');
-      const filename = `qr_lesson_${lesson.course.slug}_${lesson.id.slice(0, 8)}_${Date.now()}.png`;
+      const filename = `qr_lesson_${lesson.course.slug}_L${lesson.lessonNumber}_${Date.now()}.png`;
       const uploaded = await StorageService.uploadFile(buffer, filename, 'image/png');
       savedQrImageUrl = uploaded.url;
     } else if (!savedQrImageUrl || regenerate) {
@@ -546,7 +544,7 @@ router.post('/:id/qr', authenticateToken, requireRole('ADMIN'), async (req: Auth
       });
       const base64Data = qrData.replace(/^data:image\/\w+;base64,/, '');
       const buffer = Buffer.from(base64Data, 'base64');
-      const filename = `qr_lesson_${lesson.course.slug}_${lesson.id.slice(0, 8)}_${Date.now()}.png`;
+      const filename = `qr_lesson_${lesson.course.slug}_L${lesson.lessonNumber}_${Date.now()}.png`;
       const uploaded = await StorageService.uploadFile(buffer, filename, 'image/png');
       savedQrImageUrl = uploaded.url;
     }
