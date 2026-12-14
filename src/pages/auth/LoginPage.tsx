@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { Button } from '../../components/ui/Button';
 import { useToast } from '../../components/ui/Toast';
 import { BookOpen, Lock, Mail, ArrowRight, Eye, EyeOff, LogIn } from 'lucide-react';
+import sunlightLogo from '../../assets/sunlight-logo.png';
 
 export const LoginPage: React.FC = () => {
   const { login } = useAuth();
@@ -46,12 +47,11 @@ export const LoginPage: React.FC = () => {
 
       {/* Top Left Floating Brand */}
       <div className="absolute top-6 left-6 sm:top-8 sm:left-8 z-20 flex items-center gap-2">
-        <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-orange-600 text-white shadow-md">
-          <BookOpen className="w-5 h-5 fill-current" />
-        </div>
-        <span className="font-['Poppins',sans-serif] text-xl font-bold text-stone-900 tracking-tight">
-          Hopenix<span className="text-orange-600">.</span>
-        </span>
+         <img
+          src={sunlightLogo}
+          alt="Sunlight Ink Publishers"
+          className="h-8 w-auto object-contain"
+        />
       </div>
 
       {/* Main Glassmorphism Card */}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { BookOpen, Shield, Compass, Book, Sparkles, Heart } from 'lucide-react';
+import sunlightLogo from '../../assets/sunlight-logo.png';
 
 export const Footer: React.FC = () => {
   return (
@@ -13,11 +14,13 @@ export const Footer: React.FC = () => {
           {/* Brand Column */}
           <div className="space-y-4 md:col-span-2">
             <Link to="/login" className="inline-flex items-center gap-3 group">
-              <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-stone-900 to-stone-800 flex items-center justify-center text-orange-500 shadow-book group-hover:scale-105 transition-transform duration-300">
-                <BookOpen className="w-5 h-5 fill-current" />
-              </div>
-              <span className="font-serif font-bold text-2xl tracking-tight text-stone-900 dark:text-white">
-                Hopenix<span className="text-orange-500">.</span>
+              <img
+                src={sunlightLogo}
+                alt="Sunlight Ink Publishers"
+                className="h-10 w-auto object-contain transition-transform duration-300 group-hover:scale-105"
+              />
+              <span className="font-serif font-bold text-xl tracking-tight text-stone-900 dark:text-white hidden sm:block">
+                Sunlight Ink Publishers
               </span>
             </Link>
             <p className="text-xs text-stone-600 dark:text-stone-400 max-w-sm leading-relaxed font-sans">
@@ -67,7 +70,7 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-stone-200/80 dark:border-stone-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-stone-500 dark:text-stone-400 font-medium">
-          <p>© {new Date().getFullYear()} Hopenix Digital Publishing. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Sunlight Ink Publishers. All rights reserved.</p>
           <p className="text-stone-500 dark:text-stone-400">
             Powered by{' '}
             <a
