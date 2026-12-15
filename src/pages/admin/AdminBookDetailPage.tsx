@@ -13,7 +13,6 @@ import { RichTextEditor } from '../../components/editor/RichTextEditor';
 import { MediaUploader } from '../../components/uploads/MediaUploader';
 import { AddOptionModal } from '../../components/ui/AddOptionModal';
 import { YouTubeVideoSection } from '../../components/editor/YouTubeVideoSection';
-import { MergeLessonModal } from '../../components/admin/MergeLessonModal';
 import {
   ArrowLeft,
   BookOpen,
@@ -36,7 +35,6 @@ import {
   ChevronRight,
   Search,
   Filter,
-  GitMerge,
 } from 'lucide-react';
 import { motion } from 'framer-motion';
 
@@ -82,7 +80,6 @@ export const AdminBookDetailPage: React.FC = () => {
 
   // Lesson Create Modal
   const [isLessonModalOpen, setIsLessonModalOpen] = useState(false);
-  const [isMergeModalOpen, setIsMergeModalOpen] = useState(false);
   const [creatingLesson, setCreatingLesson] = useState(false);
   const [lessonTitle, setLessonTitle] = useState('');
   const [lessonNumber, setLessonNumber] = useState('1');
@@ -603,29 +600,16 @@ export const AdminBookDetailPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                onClick={() => setIsMergeModalOpen(true)}
-                disabled={(book.lessons?.length || 0) < 2}
-                title={(book.lessons?.length || 0) < 2 ? 'Add at least 2 lessons to merge content' : 'Merge content from one lesson into another'}
-                className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-stone-200 hover:border-stone-300 hover:bg-stone-50 disabled:opacity-50 disabled:cursor-not-allowed text-stone-800 text-sm font-semibold rounded-xl transition-all font-['Poppins',sans-serif]"
-              >
-                <GitMerge className="w-4 h-4" />
-                Merge Content
-              </button>
-
-              <button
-                onClick={() => {
-                  resetLessonForm();
-                  setIsLessonModalOpen(true);
-                }}
-                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-orange-500/25 font-['Poppins',sans-serif]"
-              >
-                <Plus className="w-4 h-4" />
-                Add New Lesson
-              </button>
-            </div>
+            <button
+              onClick={() => {
+                resetLessonForm();
+                setIsLessonModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-orange-500/25 font-['Poppins',sans-serif]"
+            >
+              <Plus className="w-4 h-4" />
+              Add New Lesson
+            </button>
           </div>
 
           {/* Search and Filter Bar */}
@@ -917,15 +901,6 @@ export const AdminBookDetailPage: React.FC = () => {
             setSubjectId(newOption.id);
             setCategory(newOption.name);
           }}
-        />
-
-        {/* Merge Lesson Content Modal */}
-        <MergeLessonModal
-          isOpen={isMergeModalOpen}
-          onClose={() => setIsMergeModalOpen(false)}
-          bookId={book.id}
-          lessons={book.lessons || []}
-          onMerged={fetchBook}
         />
       </div>
     </div>
