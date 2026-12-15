@@ -59,7 +59,7 @@ export function extractYouTubeVideoId(url: string): string | null {
 router.get('/editor/assigned', authenticateToken, requireRole('EDITOR'), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const userId = req.user!.userId;
-    
+
     // Lessons assigned directly OR via parent book assignment
     const [lessonPermissions, bookPermissions] = await Promise.all([
       prisma.lessonEditorPermission.findMany({
@@ -83,7 +83,7 @@ router.get('/editor/assigned', authenticateToken, requireRole('EDITOR'), async (
     ]);
 
     const assignedBookIds = bookPermissions.map((bp) => bp.bookId);
-    
+
     let bookAssignedLessons: any[] = [];
     if (assignedBookIds.length > 0) {
       bookAssignedLessons = await prisma.lesson.findMany({
@@ -111,6 +111,62 @@ router.get('/editor/assigned', authenticateToken, requireRole('EDITOR'), async (
   } catch (error) {
     console.error('Fetch editor lessons error:', error);
     return res.status(500).json({ error: 'Failed to fetch assigned lessons.' });
+  }
+});
+
+// ADMIN — Get swap history for a book (course)
+router.get('/swap-history/:courseId', authenticateToken, requireRole('ADMIN'), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { courseId } = req.params;
+    const [swapLogs, undoLogs] = await Promise.all([
+      prisma.auditLog.findMany({
+        where: { action: 'SWAP_LESSONS', entityType: 'Lesson', entityId: courseId },
+        orderBy: { createdAt: 'desc' },
+        take: 20,
+        include: { user: { select: { id: true, name: true, email: true } } },
+      }),
+      prisma.auditLog.findMany({
+        where: { action: 'UNDO_SWAP_LESSONS', entityType: 'Lesson', entityId: courseId },
+        select: { metadata: true, createdAt: true },
+      }),
+    ]);
+
+    const undoneIds = new Set<string>();
+    for (const u of undoLogs) {
+      if (!u.metadata) continue;
+      try {
+        const parsed = JSON.parse(u.metadata);
+        if (parsed.undoneAuditId) undoneIds.add(parsed.undoneAuditId);
+      } catch {
+        // ignore malformed metadata
+      }
+    }
+
+    const swaps = swapLogs.map((log) => {
+      let parsed: any = {};
+      try {
+        parsed = log.metadata ? JSON.parse(log.metadata) : {};
+      } catch {
+        parsed = {};
+      }
+      return {
+        id: log.id,
+        createdAt: log.createdAt,
+        user: log.user,
+        undone: undoneIds.has(log.id),
+        lesson1: parsed.lesson1
+          ? { id: parsed.lesson1.id, lessonNumber: parsed.lesson1.lessonNumber, title: parsed.lesson1.title }
+          : null,
+        lesson2: parsed.lesson2
+          ? { id: parsed.lesson2.id, lessonNumber: parsed.lesson2.lessonNumber, title: parsed.lesson2.title }
+          : null,
+      };
+    });
+
+    return res.json({ swaps });
+  } catch (error) {
+    console.error('Fetch swap history error:', error);
+    return res.status(500).json({ error: 'Failed to fetch swap history.' });
   }
 });
 
@@ -305,12 +361,12 @@ router.patch('/:id', authenticateToken, requireLessonEditPermission, async (req:
         updateData.youtubeVideoId = vid;
       }
     }
-    
+
     // Editors cannot toggle published status unless Admin
     if (role === 'ADMIN' && typeof published === 'boolean') {
       updateData.published = published;
     }
-    
+
     if (typeof order === 'number') updateData.order = order;
     if (lessonNumber !== undefined) updateData.lessonNumber = parseInt(lessonNumber, 10);
     if (readingTime !== undefined) updateData.readingTime = readingTime;
@@ -770,6 +826,223 @@ router.post('/:id/editors', authenticateToken, requireRole('ADMIN'), async (req:
   } catch (error) {
     console.error('Assign lesson editors error:', error);
     return res.status(500).json({ error: 'Failed to update lesson editor permissions.' });
+  }
+});
+
+// ADMIN — Swap content between two lessons in the same book (preserves IDs, slugs, QR codes, ordering)
+router.post('/swap', authenticateToken, requireRole('ADMIN'), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { lesson1Id, lesson2Id } = req.body;
+
+    if (!lesson1Id || !lesson2Id || typeof lesson1Id !== 'string' || typeof lesson2Id !== 'string') {
+      return res.status(400).json({ error: 'Both lesson1Id and lesson2Id are required.' });
+    }
+    if (lesson1Id === lesson2Id) {
+      return res.status(400).json({ error: 'Cannot swap a lesson with itself.' });
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
+      const [lesson1, lesson2] = await Promise.all([
+        tx.lesson.findUnique({
+          where: { id: lesson1Id },
+          include: { media: { select: { id: true } } },
+        }),
+        tx.lesson.findUnique({
+          where: { id: lesson2Id },
+          include: { media: { select: { id: true } } },
+        }),
+      ]);
+
+      if (!lesson1 || !lesson2) {
+        throw Object.assign(new Error('One or both lessons not found.'), { statusCode: 404 });
+      }
+      if (lesson1.courseId !== lesson2.courseId) {
+        throw Object.assign(new Error('Lessons must belong to the same book to swap content.'), { statusCode: 400 });
+      }
+
+      const lesson1MediaIds = lesson1.media.map((m) => m.id);
+      const lesson2MediaIds = lesson2.media.map((m) => m.id);
+
+      await tx.lesson.update({
+        where: { id: lesson1.id },
+        data: {
+          title: lesson2.title,
+          description: lesson2.description,
+          content: lesson2.content,
+          youtubeUrl: lesson2.youtubeUrl,
+          youtubeVideoId: lesson2.youtubeVideoId,
+          readingTime: lesson2.readingTime,
+        },
+      });
+
+      await tx.lesson.update({
+        where: { id: lesson2.id },
+        data: {
+          title: lesson1.title,
+          description: lesson1.description,
+          content: lesson1.content,
+          youtubeUrl: lesson1.youtubeUrl,
+          youtubeVideoId: lesson1.youtubeVideoId,
+          readingTime: lesson1.readingTime,
+        },
+      });
+
+      if (lesson1MediaIds.length > 0) {
+        await tx.media.updateMany({
+          where: { id: { in: lesson1MediaIds } },
+          data: { lessonId: lesson2.id },
+        });
+      }
+      if (lesson2MediaIds.length > 0) {
+        await tx.media.updateMany({
+          where: { id: { in: lesson2MediaIds } },
+          data: { lessonId: lesson1.id },
+        });
+      }
+
+      const audit = await tx.auditLog.create({
+        data: {
+          userId: req.user!.userId,
+          action: 'SWAP_LESSONS',
+          entityType: 'Lesson',
+          entityId: lesson1.courseId,
+          metadata: JSON.stringify({
+            courseId: lesson1.courseId,
+            lesson1: {
+              id: lesson1.id,
+              lessonNumber: lesson1.lessonNumber,
+              title: lesson1.title,
+              description: lesson1.description,
+              content: lesson1.content,
+              youtubeUrl: lesson1.youtubeUrl,
+              youtubeVideoId: lesson1.youtubeVideoId,
+              readingTime: lesson1.readingTime,
+              mediaIds: lesson1MediaIds,
+            },
+            lesson2: {
+              id: lesson2.id,
+              lessonNumber: lesson2.lessonNumber,
+              title: lesson2.title,
+              description: lesson2.description,
+              content: lesson2.content,
+              youtubeUrl: lesson2.youtubeUrl,
+              youtubeVideoId: lesson2.youtubeVideoId,
+              readingTime: lesson2.readingTime,
+              mediaIds: lesson2MediaIds,
+            },
+          }),
+        },
+      });
+
+      return { auditId: audit.id };
+    });
+
+    return res.json({
+      message: 'Lesson content swapped successfully.',
+      auditId: result.auditId,
+    });
+  } catch (error: any) {
+    console.error('Swap lessons error:', error);
+    const status = error?.statusCode || 500;
+    return res.status(status).json({ error: error?.message || 'Failed to swap lesson content.' });
+  }
+});
+
+// ADMIN — Undo a completed lesson content swap
+router.post('/swap/:auditId/undo', authenticateToken, requireRole('ADMIN'), async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { auditId } = req.params;
+
+    await prisma.$transaction(async (tx) => {
+      const swapLog = await tx.auditLog.findUnique({ where: { id: auditId } });
+      if (!swapLog || swapLog.action !== 'SWAP_LESSONS' || !swapLog.metadata) {
+        throw Object.assign(new Error('Swap record not found.'), { statusCode: 404 });
+      }
+
+      const existingUndos = await tx.auditLog.findMany({
+        where: { action: 'UNDO_SWAP_LESSONS', entityType: 'Lesson', entityId: swapLog.entityId },
+        select: { metadata: true },
+      });
+      const alreadyUndone = existingUndos.some((u) => {
+        if (!u.metadata) return false;
+        try {
+          return JSON.parse(u.metadata).undoneAuditId === auditId;
+        } catch {
+          return false;
+        }
+      });
+      if (alreadyUndone) {
+        throw Object.assign(new Error('This swap has already been undone.'), { statusCode: 409 });
+      }
+
+      const snapshot = JSON.parse(swapLog.metadata);
+      const { lesson1, lesson2 } = snapshot;
+
+      const [current1, current2] = await Promise.all([
+        tx.lesson.findUnique({ where: { id: lesson1.id }, select: { id: true } }),
+        tx.lesson.findUnique({ where: { id: lesson2.id }, select: { id: true } }),
+      ]);
+      if (!current1 || !current2) {
+        throw Object.assign(new Error('One or both lessons no longer exist.'), { statusCode: 404 });
+      }
+
+      await tx.lesson.update({
+        where: { id: lesson1.id },
+        data: {
+          title: lesson1.title,
+          description: lesson1.description,
+          content: lesson1.content,
+          youtubeUrl: lesson1.youtubeUrl,
+          youtubeVideoId: lesson1.youtubeVideoId,
+          readingTime: lesson1.readingTime,
+        },
+      });
+
+      await tx.lesson.update({
+        where: { id: lesson2.id },
+        data: {
+          title: lesson2.title,
+          description: lesson2.description,
+          content: lesson2.content,
+          youtubeUrl: lesson2.youtubeUrl,
+          youtubeVideoId: lesson2.youtubeVideoId,
+          readingTime: lesson2.readingTime,
+        },
+      });
+
+      if (Array.isArray(lesson1.mediaIds) && lesson1.mediaIds.length > 0) {
+        await tx.media.updateMany({
+          where: { id: { in: lesson1.mediaIds } },
+          data: { lessonId: lesson1.id },
+        });
+      }
+      if (Array.isArray(lesson2.mediaIds) && lesson2.mediaIds.length > 0) {
+        await tx.media.updateMany({
+          where: { id: { in: lesson2.mediaIds } },
+          data: { lessonId: lesson2.id },
+        });
+      }
+
+      await tx.auditLog.create({
+        data: {
+          userId: req.user!.userId,
+          action: 'UNDO_SWAP_LESSONS',
+          entityType: 'Lesson',
+          entityId: swapLog.entityId,
+          metadata: JSON.stringify({
+            undoneAuditId: auditId,
+            lesson1Id: lesson1.id,
+            lesson2Id: lesson2.id,
+          }),
+        },
+      });
+    });
+
+    return res.json({ message: 'Lesson swap undone successfully.' });
+  } catch (error: any) {
+    console.error('Undo lesson swap error:', error);
+    const status = error?.statusCode || 500;
+    return res.status(status).json({ error: error?.message || 'Failed to undo lesson swap.' });
   }
 });
 

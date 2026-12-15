@@ -13,8 +13,10 @@ import { RichTextEditor } from '../../components/editor/RichTextEditor';
 import { MediaUploader } from '../../components/uploads/MediaUploader';
 import { AddOptionModal } from '../../components/ui/AddOptionModal';
 import { YouTubeVideoSection } from '../../components/editor/YouTubeVideoSection';
+import { SwapLessonModal } from '../../components/admin/SwapLessonModal';
 import {
   ArrowLeft,
+  ArrowLeftRight,
   BookOpen,
   Plus,
   Edit,
@@ -80,6 +82,7 @@ export const AdminBookDetailPage: React.FC = () => {
 
   // Lesson Create Modal
   const [isLessonModalOpen, setIsLessonModalOpen] = useState(false);
+  const [isSwapModalOpen, setIsSwapModalOpen] = useState(false);
   const [creatingLesson, setCreatingLesson] = useState(false);
   const [lessonTitle, setLessonTitle] = useState('');
   const [lessonNumber, setLessonNumber] = useState('1');
@@ -100,24 +103,24 @@ export const AdminBookDetailPage: React.FC = () => {
   useEffect(() => {
     if (book?.lessons) {
       let filtered = book.lessons;
-      
+
       // Filter by search
       if (lessonSearch.trim()) {
         const searchLower = lessonSearch.toLowerCase();
-        filtered = filtered.filter(lesson => 
+        filtered = filtered.filter(lesson =>
           lesson.title.toLowerCase().includes(searchLower) ||
           lesson.description?.toLowerCase().includes(searchLower) ||
           lesson.slug?.toLowerCase().includes(searchLower)
         );
       }
-      
+
       // Filter by status
       if (filterStatus === 'published') {
         filtered = filtered.filter(lesson => lesson.published);
       } else if (filterStatus === 'draft') {
         filtered = filtered.filter(lesson => !lesson.published);
       }
-      
+
       setFilteredLessons(filtered);
     }
   }, [book, lessonSearch, filterStatus]);
@@ -315,7 +318,7 @@ export const AdminBookDetailPage: React.FC = () => {
             <BookOpen className="w-48 h-48 text-white" />
           </div>
           <div className="absolute -left-10 -top-10 w-40 h-40 bg-white/5 rounded-full blur-2xl pointer-events-none" />
-          
+
           <div className="relative z-10">
             <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
               <div className="space-y-3">
@@ -343,7 +346,7 @@ export const AdminBookDetailPage: React.FC = () => {
                   </span>
                 </div>
               </div>
-              
+
               <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
                 <button
                   onClick={() => setQrModalOpen(true)}
@@ -600,16 +603,27 @@ export const AdminBookDetailPage: React.FC = () => {
               </p>
             </div>
 
-            <button
-              onClick={() => {
-                resetLessonForm();
-                setIsLessonModalOpen(true);
-              }}
-              className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-orange-500/25 font-['Poppins',sans-serif]"
-            >
-              <Plus className="w-4 h-4" />
-              Add New Lesson
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {(book.lessons?.length || 0) >= 2 && (
+                <button
+                  onClick={() => setIsSwapModalOpen(true)}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-white border border-stone-200 hover:border-orange-300 hover:bg-orange-50/50 text-stone-700 text-sm font-semibold rounded-xl transition-all font-['Poppins',sans-serif]"
+                >
+                  <ArrowLeftRight className="w-4 h-4 text-orange-600" />
+                  Swap Lesson Content
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  resetLessonForm();
+                  setIsLessonModalOpen(true);
+                }}
+                className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-orange-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white text-sm font-semibold rounded-xl transition-all shadow-md shadow-orange-500/25 font-['Poppins',sans-serif]"
+              >
+                <Plus className="w-4 h-4" />
+                Add New Lesson
+              </button>
+            </div>
           </div>
 
           {/* Search and Filter Bar */}
@@ -637,36 +651,33 @@ export const AdminBookDetailPage: React.FC = () => {
               <div className="flex items-center gap-1 bg-orange-50/30 border border-stone-200/80 rounded-xl p-1">
                 <button
                   onClick={() => setFilterStatus('all')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                    filterStatus === 'all'
-                      ? 'bg-orange-500 text-white shadow-md shadow-orange-500/25'
-                      : 'text-stone-600 hover:text-stone-900 hover:bg-orange-100'
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${filterStatus === 'all'
+                    ? 'bg-orange-500 text-white shadow-md shadow-orange-500/25'
+                    : 'text-stone-600 hover:text-stone-900 hover:bg-orange-100'
+                    }`}
                 >
                   All
                 </button>
                 <button
                   onClick={() => setFilterStatus('published')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                    filterStatus === 'published'
-                      ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25'
-                      : 'text-stone-600 hover:text-stone-900 hover:bg-orange-100'
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${filterStatus === 'published'
+                    ? 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25'
+                    : 'text-stone-600 hover:text-stone-900 hover:bg-orange-100'
+                    }`}
                 >
                   Published
                 </button>
                 <button
                   onClick={() => setFilterStatus('draft')}
-                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${
-                    filterStatus === 'draft'
-                      ? 'bg-amber-500 text-white shadow-md shadow-amber-500/25'
-                      : 'text-stone-600 hover:text-stone-900 hover:bg-orange-100'
-                  }`}
+                  className={`px-3 py-1.5 text-xs font-semibold rounded-lg transition-all ${filterStatus === 'draft'
+                    ? 'bg-amber-500 text-white shadow-md shadow-amber-500/25'
+                    : 'text-stone-600 hover:text-stone-900 hover:bg-orange-100'
+                    }`}
                 >
                   Draft
                 </button>
               </div>
-              
+
               {(lessonSearch || filterStatus !== 'all') && (
                 <button
                   onClick={clearLessonSearch}
@@ -737,11 +748,10 @@ export const AdminBookDetailPage: React.FC = () => {
                     </div>
 
                     <div className="flex items-center gap-2 flex-shrink-0">
-                      <Badge variant={lesson.published ? 'success' : 'warning'} size="sm" className={`font-['Inter',sans-serif'] text-[10px] ${
-                        lesson.published 
-                          ? 'bg-emerald-100 text-emerald-700 border-emerald-200' 
-                          : 'bg-amber-100 text-amber-700 border-amber-200'
-                      }`}>
+                      <Badge variant={lesson.published ? 'success' : 'warning'} size="sm" className={`font-['Inter',sans-serif'] text-[10px] ${lesson.published
+                        ? 'bg-emerald-100 text-emerald-700 border-emerald-200'
+                        : 'bg-amber-100 text-amber-700 border-amber-200'
+                        }`}>
                         {lesson.published ? 'Published' : 'Draft'}
                       </Badge>
 
@@ -901,6 +911,14 @@ export const AdminBookDetailPage: React.FC = () => {
             setSubjectId(newOption.id);
             setCategory(newOption.name);
           }}
+        />
+
+        <SwapLessonModal
+          isOpen={isSwapModalOpen}
+          onClose={() => setIsSwapModalOpen(false)}
+          courseId={book.id}
+          lessons={book.lessons || []}
+          onSwapped={fetchBook}
         />
       </div>
     </div>
