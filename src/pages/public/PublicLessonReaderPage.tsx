@@ -20,7 +20,12 @@ import {
 } from 'lucide-react';
 
 export const PublicLessonReaderPage: React.FC = () => {
-  const { slug, lessonNumber } = useParams<{ slug: string; lessonNumber: string }>();
+  const { slug, courseSlug, lessonNumber, lessonSlug } = useParams<{
+    slug?: string;
+    courseSlug?: string;
+    lessonNumber?: string;
+    lessonSlug?: string;
+  }>();
   const { user } = useAuth();
   const { toast } = useToast();
 
@@ -35,13 +40,15 @@ export const PublicLessonReaderPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const effectiveSlug = slug ? encodeURIComponent(slug) : '__empty__';
+  const resolvedBookSlug = slug ?? courseSlug;
+  const resolvedLessonParam = lessonNumber ?? lessonSlug;
+  const effectiveSlug = resolvedBookSlug ? encodeURIComponent(resolvedBookSlug) : '__empty__';
 
   useEffect(() => {
-    if (lessonNumber) {
+    if (resolvedLessonParam) {
       fetchBookAndLesson();
     }
-  }, [slug, lessonNumber]);
+  }, [resolvedBookSlug, resolvedLessonParam]);
 
   const fetchBookAndLesson = async () => {
     try {
@@ -50,9 +57,14 @@ export const PublicLessonReaderPage: React.FC = () => {
       const bookData = await apiFetch<{ book: Book }>(`/books/${effectiveSlug}`);
       setBook(bookData.book);
 
-      const targetNum = parseInt(lessonNumber || '1', 10);
+      const targetNum = parseInt(resolvedLessonParam || '1', 10);
       const matchedLesson =
-        bookData.book.lessons?.find((l) => l.lessonNumber === targetNum || l.order === targetNum) ||
+        bookData.book.lessons?.find(
+          (l) =>
+            (!Number.isNaN(targetNum) && (l.lessonNumber === targetNum || l.order === targetNum)) ||
+            l.slug === resolvedLessonParam ||
+            l.id === resolvedLessonParam
+        ) ||
         bookData.book.lessons?.[0];
 
       if (!matchedLesson) {
