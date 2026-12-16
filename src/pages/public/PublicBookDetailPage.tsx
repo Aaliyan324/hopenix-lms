@@ -31,14 +31,16 @@ export const PublicBookDetailPage: React.FC = () => {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [qrModalOpen, setQrModalOpen] = useState(false);
 
+  const effectiveSlug = slug ? encodeURIComponent(slug) : '__empty__';
+
   useEffect(() => {
-    if (slug) fetchBookDetail();
+    fetchBookDetail();
   }, [slug]);
 
   const fetchBookDetail = async () => {
     try {
       setLoading(true);
-      const data = await apiFetch<{ book: Book }>(`/books/${slug}`);
+      const data = await apiFetch<{ book: Book }>(`/books/${effectiveSlug}`);
       setBook(data.book);
     } catch (err: any) {
       toast(err.message || 'Failed to load publication details.', 'error');

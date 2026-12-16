@@ -35,8 +35,10 @@ export const PublicLessonReaderPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  const effectiveSlug = slug ? encodeURIComponent(slug) : '__empty__';
+
   useEffect(() => {
-    if (slug && lessonNumber) {
+    if (lessonNumber) {
       fetchBookAndLesson();
     }
   }, [slug, lessonNumber]);
@@ -45,7 +47,7 @@ export const PublicLessonReaderPage: React.FC = () => {
     try {
       setLoading(true);
 
-      const bookData = await apiFetch<{ book: Book }>(`/books/${slug}`);
+      const bookData = await apiFetch<{ book: Book }>(`/books/${effectiveSlug}`);
       setBook(bookData.book);
 
       const targetNum = parseInt(lessonNumber || '1', 10);

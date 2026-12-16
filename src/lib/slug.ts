@@ -1,12 +1,14 @@
 /**
- * Converts text (e.g. title or company name) into a clean, URL-safe slug.
+ * Converts text (e.g. title or company name) into a clean, URL-safe Unicode slug.
+ * Preserves Urdu, Arabic, English, numbers, and combining marks while removing punctuation.
  */
 export function slugify(text: string): string {
   if (!text) return '';
   return text
+    .normalize('NFC')
     .toLowerCase()
     .trim()
-    .replace(/[^\w\s-]/g, '')
+    .replace(/[^\p{L}\p{N}\p{M}\s-]/gu, '')
     .replace(/[\s_-]+/g, '-')
     .replace(/^-+|-+$/g, '');
 }

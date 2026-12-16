@@ -15,18 +15,10 @@ import {
   AuthenticatedRequest,
 } from '../middleware/auth.js';
 import { createAuditLog } from '../lib/logger.js';
+import { slugify, normalizeSlugParam } from '../lib/slug.js';
 
 const router = Router();
 const upload = multer({ limits: { fileSize: 10 * 1024 * 1024 } }); // 10MB max for cover images
-
-// Helper to generate clean slugs
-const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/[\s_-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 
 // Stream / Proxy any storage asset (private Vercel Blob or local uploads) with CORS support
 router.get('/proxy-asset', async (req: AuthenticatedRequest, res: Response) => {
@@ -250,9 +242,15 @@ router.get('/:idOrSlug', optionalAuthenticateToken, async (req: AuthenticatedReq
     const role = user?.role;
     const userId = user?.userId;
 
+    const resolvedSlug = idOrSlug === '__empty__' ? '' : normalizeSlugParam(idOrSlug);
+    const orConditions: Array<{ id?: string; slug?: string }> =
+      idOrSlug === '__empty__'
+        ? [{ slug: '' }]
+        : [{ id: idOrSlug }, { slug: idOrSlug }, ...(resolvedSlug !== idOrSlug ? [{ slug: resolvedSlug }] : [])];
+
     const book = await prisma.course.findFirst({
       where: {
-        OR: [{ id: idOrSlug }, { slug: idOrSlug }],
+        OR: orConditions,
       },
       include: {
         classGrade: true,
@@ -357,6 +355,9 @@ router.post('/', authenticateToken, requireRole('ADMIN'), async (req: Authentica
     }
 
     let slug = customSlug ? slugify(customSlug) : slugify(title);
+    if (!slug) {
+      slug = `book-${Date.now().toString(36)}`;
+    }
 
     const existing = await prisma.course.findUnique({ where: { slug } });
     if (existing) {

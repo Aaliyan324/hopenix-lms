@@ -80,6 +80,13 @@ export const App: React.FC = () => {
               <Route path="/:company/books/:slug" element={<PublicBookDetailPage />} />
               <Route path="/:company/books/:slug/lessons/:lessonNumber" element={<PublicLessonReaderPage />} />
 
+              {/* Backward-compatible routes for legacy empty-slug QR codes */}
+              <Route path="/:company/books" element={<PublicBookDetailPage />} />
+              <Route path="/:company/books/" element={<PublicBookDetailPage />} />
+              <Route path="/:company/books//lessons/:lessonNumber" element={<PublicLessonReaderPage />} />
+              <Route path="/books/" element={<PublicBookDetailPage />} />
+              <Route path="/books//lessons/:lessonNumber" element={<PublicLessonReaderPage />} />
+
               {/* Direct Legacy QR Code Access Paths for Backward Compatibility */}
               <Route path="/books/:slug" element={<PublicBookDetailPage />} />
               <Route path="/books/:slug/lessons/:lessonNumber" element={<PublicLessonReaderPage />} />

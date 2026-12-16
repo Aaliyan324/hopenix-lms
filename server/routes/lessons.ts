@@ -11,16 +11,9 @@ import {
   AuthenticatedRequest,
 } from '../middleware/auth.js';
 import { createAuditLog } from '../lib/logger.js';
+import { slugify } from '../lib/slug.js';
 
 const router = Router();
-
-const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/[\s_-]+/g, '-')
-    .replace(/^-+|-+$/g, '');
 
 export function extractYouTubeVideoId(url: string): string | null {
   if (!url || typeof url !== 'string') return null;
