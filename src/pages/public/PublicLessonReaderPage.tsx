@@ -99,9 +99,21 @@ export const PublicLessonReaderPage: React.FC = () => {
   const imageMedia = lesson.media?.filter((m) => m.type === 'IMAGE') || [];
   const videoMedia = lesson.media?.filter((m) => m.type === 'VIDEO') || [];
   const pdfMedia = lesson.media?.filter((m) => m.type === 'PDF') || [];
+  const youtubeMedia = lesson.media?.filter((m) => m.type === 'YOUTUBE') || [];
 
   const resolvedVideoId =
     lesson.youtubeVideoId || (lesson.youtubeUrl ? extractYouTubeVideoId(lesson.youtubeUrl) : null);
+
+  const allYouTubeVideos: { id: string; videoId: string; title: string }[] = [];
+  if (resolvedVideoId) {
+    allYouTubeVideos.push({ id: 'legacy-youtube', videoId: resolvedVideoId, title: lesson.title });
+  }
+  youtubeMedia.forEach((m) => {
+    const vid = extractYouTubeVideoId(m.url);
+    if (vid) {
+      allYouTubeVideos.push({ id: m.id, videoId: vid, title: m.name || lesson.title });
+    }
+  });
 
   const currentLessonNum = lesson.lessonNumber || lesson.order || 1;
   const totalLessons = navigation.siblingLessons?.length || 1;
@@ -165,25 +177,34 @@ export const PublicLessonReaderPage: React.FC = () => {
           </div>
         </div>
 
-        {/* YouTube Video Player Embed */}
-        {resolvedVideoId ? (
-          <div className="space-y-3">
+        {/* YouTube Video Player Embed(s) */}
+        {allYouTubeVideos.length > 0 ? (
+          <div className="space-y-4">
             <h3 className="font-serif font-bold text-lg text-stone-900 flex items-center gap-2">
               <div className="p-1.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-600">
                 <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
                   <path d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/>
                 </svg>
               </div>
-              Video Presentation
+              {allYouTubeVideos.length > 1 ? `Video Presentations (${allYouTubeVideos.length})` : 'Video Presentation'}
             </h3>
-            <div className="relative w-full aspect-video overflow-hidden rounded-2xl border border-stone-200 bg-stone-900 shadow-editorial">
-              <iframe
-                src={`https://www.youtube.com/embed/${encodeURIComponent(resolvedVideoId)}`}
-                title={lesson.title}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
-                className="absolute inset-0 h-full w-full rounded-2xl border-0"
-              />
+            <div className="space-y-5">
+              {allYouTubeVideos.map((yt) => (
+                <div key={yt.id} className="space-y-1.5">
+                  {allYouTubeVideos.length > 1 && (
+                    <p className="text-sm font-medium text-stone-700">{yt.title}</p>
+                  )}
+                  <div className="relative w-full aspect-video overflow-hidden rounded-2xl border border-stone-200 bg-stone-900 shadow-editorial">
+                    <iframe
+                      src={`https://www.youtube.com/embed/${encodeURIComponent(yt.videoId)}`}
+                      title={yt.title}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                      className="absolute inset-0 h-full w-full rounded-2xl border-0"
+                    />
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         ) : videoMedia.length === 0 ? (

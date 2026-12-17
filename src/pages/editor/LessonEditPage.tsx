@@ -8,8 +8,7 @@ import { Badge } from '../../components/ui/Badge';
 import { Skeleton } from '../../components/ui/Skeleton';
 import { useToast } from '../../components/ui/Toast';
 import { RichTextEditor } from '../../components/editor/RichTextEditor';
-import { MediaUploader } from '../../components/uploads/MediaUploader';
-import { YouTubeVideoSection } from '../../components/editor/YouTubeVideoSection';
+import { LessonContentManager } from '../../components/editor/LessonContentManager';
 import { 
   ArrowLeft, 
   Save, 
@@ -285,14 +284,19 @@ export const LessonEditPage: React.FC = () => {
             )}
           </motion.div>
 
-          {/* YouTube Video Section */}
+          {/* Unified Unlimited Lesson Content Manager */}
           <motion.div 
             variants={itemVariants}
             className="bg-white/90 backdrop-blur-sm border border-orange-100 rounded-3xl p-5 sm:p-8 shadow-[0_8px_30px_rgba(249,115,22,0.08)]"
           >
-            <YouTubeVideoSection
-              youtubeUrl={youtubeUrl}
-              onChange={(url) => setYoutubeUrl(url)}
+            <LessonContentManager
+              lessonId={lesson.id}
+              legacyYoutubeUrl={youtubeUrl}
+              onLegacyYoutubeChange={(url) => setYoutubeUrl(url)}
+              media={lesson.media || []}
+              onMediaAdded={() => fetchLesson()}
+              onMediaUpdated={() => fetchLesson()}
+              onMediaDeleted={() => fetchLesson()}
             />
           </motion.div>
 
@@ -311,18 +315,6 @@ export const LessonEditPage: React.FC = () => {
               </p>
             </div>
             <RichTextEditor content={content} onChange={setContent} />
-          </motion.div>
-
-          {/* Media Upload Section */}
-          <motion.div 
-            variants={itemVariants}
-            className="bg-white/90 backdrop-blur-sm border border-orange-100 rounded-3xl p-5 sm:p-8 shadow-[0_8px_30px_rgba(249,115,22,0.08)]"
-          >
-            <MediaUploader
-              lessonId={lesson.id}
-              mediaList={lesson.media || []}
-              onMediaChanged={fetchLesson}
-            />
           </motion.div>
 
           {/* Bottom Save Bar */}

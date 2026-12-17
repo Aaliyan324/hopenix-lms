@@ -1,5 +1,8 @@
 export function formatMediaItem(media: any) {
   if (!media) return media;
+  if (media.type === 'YOUTUBE') {
+    return media;
+  }
   return {
     ...media,
     url: `/api/media/${media.id}/stream`,

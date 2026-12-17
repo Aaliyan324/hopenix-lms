@@ -1,5 +1,5 @@
 export type Role = 'ADMIN' | 'EDITOR';
-export type MediaType = 'IMAGE' | 'VIDEO' | 'PDF';
+export type MediaType = 'IMAGE' | 'VIDEO' | 'PDF' | 'YOUTUBE';
 
 export interface User {
   id: string;

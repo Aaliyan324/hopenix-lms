@@ -11,6 +11,7 @@ import {
   AuthenticatedRequest,
 } from '../middleware/auth.js';
 import { createAuditLog } from '../lib/logger.js';
+import { extractYouTubeVideoId } from './lessons.js';
 
 const router = Router();
 const upload = multer({ limits: { fileSize: 100 * 1024 * 1024 } }); // 100MB max buffer
@@ -178,6 +179,124 @@ router.post(
   }
 );
 
+// Add YouTube video to a lesson as a Media item (no DB schema change required)
+router.post('/youtube', authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { lessonId, url, title } = req.body;
+    const { role, userId } = req.user!;
+
+    if (!lessonId || typeof lessonId !== 'string') {
+      return res.status(400).json({ error: 'lessonId is required.' });
+    }
+    if (!url || typeof url !== 'string' || !url.trim()) {
+      return res.status(400).json({ error: 'YouTube URL is required.' });
+    }
+
+    const videoId = extractYouTubeVideoId(url);
+    if (!videoId) {
+      return res.status(400).json({ error: 'Please enter a valid YouTube video URL.' });
+    }
+
+    const lesson = await prisma.lesson.findUnique({ where: { id: lessonId } });
+    if (!lesson) {
+      return res.status(404).json({ error: 'Lesson not found.' });
+    }
+
+    if (role !== 'ADMIN') {
+      if (role !== 'EDITOR') {
+        return res.status(403).json({ error: 'Unauthorized.' });
+      }
+      const permission = await prisma.lessonEditorPermission.findUnique({
+        where: { lessonId_userId: { lessonId, userId } },
+      });
+      if (!permission) {
+        return res.status(403).json({ error: 'You do not have permission to add content to this lesson.' });
+      }
+    }
+
+    const media = await prisma.media.create({
+      data: {
+        lessonId,
+        type: 'YOUTUBE',
+        url: url.trim(),
+        name: (typeof title === 'string' && title.trim()) ? title.trim() : `YouTube Video (${videoId})`,
+        size: 0,
+        mimeType: 'video/youtube',
+      },
+    });
+
+    await createAuditLog(userId, 'ADD_YOUTUBE_MEDIA', 'Media', media.id, {
+      lessonId,
+      url: media.url,
+      videoId,
+    });
+
+    return res.status(201).json({ media });
+  } catch (error: any) {
+    console.error('Add YouTube media error:', error);
+    return res.status(500).json({ error: error.message || 'Failed to add YouTube video.' });
+  }
+});
+
+// Update a YouTube media item (URL and/or title)
+router.put('/:id', authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { url, title } = req.body;
+    const { role, userId } = req.user!;
+
+    const media = await prisma.media.findUnique({ where: { id } });
+    if (!media) {
+      return res.status(404).json({ error: 'Media item not found.' });
+    }
+    if (media.type !== 'YOUTUBE') {
+      return res.status(400).json({ error: 'Only YouTube content items can be edited here.' });
+    }
+
+    if (role !== 'ADMIN') {
+      if (role !== 'EDITOR') {
+        return res.status(403).json({ error: 'Unauthorized.' });
+      }
+      const permission = await prisma.lessonEditorPermission.findUnique({
+        where: { lessonId_userId: { lessonId: media.lessonId, userId } },
+      });
+      if (!permission) {
+        return res.status(403).json({ error: 'You do not have permission to edit content for this lesson.' });
+      }
+    }
+
+    const updateData: { url?: string; name?: string } = {};
+    if (url !== undefined) {
+      if (typeof url !== 'string' || !url.trim()) {
+        return res.status(400).json({ error: 'YouTube URL cannot be empty.' });
+      }
+      const videoId = extractYouTubeVideoId(url);
+      if (!videoId) {
+        return res.status(400).json({ error: 'Please enter a valid YouTube video URL.' });
+      }
+      updateData.url = url.trim();
+    }
+    if (title !== undefined && typeof title === 'string') {
+      updateData.name = title.trim() || media.name;
+    }
+
+    const updated = await prisma.media.update({
+      where: { id },
+      data: updateData,
+    });
+
+    await createAuditLog(userId, 'UPDATE_YOUTUBE_MEDIA', 'Media', id, {
+      lessonId: media.lessonId,
+      ...updateData,
+    });
+
+    return res.json({ media: updated });
+  } catch (error: any) {
+    console.error('Update YouTube media error:', error);
+    return res.status(500).json({ error: error.message || 'Failed to update YouTube video.' });
+  }
+});
+
 // Delete media
 router.delete('/:id', authenticateToken, async (req: AuthenticatedRequest, res: Response) => {
   try {
@@ -202,8 +321,10 @@ router.delete('/:id', authenticateToken, async (req: AuthenticatedRequest, res: 
       }
     }
 
-    // Delete file from storage
-    await StorageService.deleteFile(media.url);
+    // Delete file from storage (skip for external YouTube links)
+    if (media.type !== 'YOUTUBE') {
+      await StorageService.deleteFile(media.url);
+    }
 
     // Delete record from DB
     await prisma.media.delete({ where: { id } });

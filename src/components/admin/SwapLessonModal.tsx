@@ -39,6 +39,7 @@ function LessonPreviewCard({ lesson, label }: { lesson: Lesson | undefined; labe
 
   const textPreview = stripHtml(lesson.content);
   const mediaList = lesson.media || [];
+  const youtubeCount = (lesson.youtubeUrl ? 1 : 0) + mediaList.filter((m) => m.type === 'YOUTUBE').length;
   const imageCount = mediaList.filter((m) => m.type === 'IMAGE').length;
   const videoCount = mediaList.filter((m) => m.type === 'VIDEO').length;
   const pdfCount = mediaList.filter((m) => m.type === 'PDF').length;
@@ -68,9 +69,9 @@ function LessonPreviewCard({ lesson, label }: { lesson: Lesson | undefined; labe
       )}
 
       <div className="flex flex-wrap gap-2 pt-1 text-xs text-gray-600">
-        {lesson.youtubeUrl && (
+        {youtubeCount > 0 && (
           <span className="inline-flex items-center gap-1 rounded bg-red-50 px-2 py-0.5 text-red-700">
-            <Youtube className="w-3.5 h-3.5" /> YouTube
+            <Youtube className="w-3.5 h-3.5" /> {youtubeCount} YouTube
           </span>
         )}
         {imageCount > 0 && (
@@ -212,6 +213,9 @@ export const SwapLessonModal: React.FC<SwapLessonModalProps> = ({
 
         {activeTab === 'swap' ? (
           <div className="space-y-4">
+            <p className="text-xs text-gray-600 bg-indigo-50/60 border border-indigo-100 rounded-lg px-3 py-2">
+              Exchange content between two lessons. Content is <strong>exchanged, not merged</strong> — lesson IDs, QR codes, slugs, and lesson numbers remain unchanged.
+            </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">First Lesson</label>
@@ -251,9 +255,21 @@ export const SwapLessonModal: React.FC<SwapLessonModalProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <LessonPreviewCard lesson={lesson1} label="First Lesson" />
-              <LessonPreviewCard lesson={lesson2} label="Second Lesson" />
+            <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr] items-center gap-3">
+              <LessonPreviewCard lesson={lesson1} label="Source Lesson" />
+              <div className="flex justify-center">
+                <div
+                  className={`w-10 h-10 rounded-full flex items-center justify-center border transition-all duration-300 ${
+                    lesson1 && lesson2
+                      ? 'bg-indigo-600 text-white border-indigo-600 shadow-md scale-105'
+                      : 'bg-gray-100 text-gray-400 border-gray-200'
+                  }`}
+                  title="Content will be exchanged between these two lessons"
+                >
+                  <ArrowLeftRight className="w-4 h-4" />
+                </div>
+              </div>
+              <LessonPreviewCard lesson={lesson2} label="Destination Lesson" />
             </div>
 
             <div className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
