@@ -116,8 +116,8 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
     setIsAdding(false);
   };
 
-  const handleAddYouTube = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAddYouTube = async (e?: React.SyntheticEvent) => {
+    if (e) e.preventDefault();
     if (isSubmittingYt) return;
 
     setYtError(null);
@@ -398,7 +398,7 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
 
           {/* YouTube Form */}
           {selectedType === 'YOUTUBE' ? (
-            <form onSubmit={handleAddYouTube} className="space-y-3">
+            <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-gray-700 mb-1">
@@ -440,7 +440,13 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
                 <Button type="button" variant="outline" size="sm" onClick={resetAddForm}>
                   Cancel
                 </Button>
-                <Button type="submit" variant="primary" size="sm" disabled={isSubmittingYt}>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="sm"
+                  disabled={isSubmittingYt}
+                  onClick={handleAddYouTube}
+                >
                   {isSubmittingYt ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin mr-1.5" />
@@ -451,7 +457,7 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
                   )}
                 </Button>
               </div>
-            </form>
+            </div>
           ) : (
             /* File Upload Form */
             <div className="space-y-3">
