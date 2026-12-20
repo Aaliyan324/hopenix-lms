@@ -14,6 +14,7 @@ import {
   ExternalLink,
   AlertCircle,
   Layers,
+  Play,
 } from 'lucide-react';
 import { Media, MediaType } from '../../types';
 import { apiFetch } from '../../lib/api';
@@ -100,6 +101,7 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
     | null
   >(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [playingVideoKey, setPlayingVideoKey] = useState<string | null>(null);
 
   const legacyVideoId = legacyYoutubeUrl ? extractYouTubeVideoId(legacyYoutubeUrl) : null;
   const youtubeMedia = media.filter((m) => m.type === 'YOUTUBE');
@@ -575,6 +577,24 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
+                      onClick={() => setPlayingVideoKey(playingVideoKey === 'legacy' ? null : 'legacy')}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
+                      title={playingVideoKey === 'legacy' ? 'Hide video' : 'Watch video'}
+                    >
+                      {playingVideoKey === 'legacy' ? (
+                        <>
+                          <X className="w-3.5 h-3.5" />
+                          <span>Hide</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>Watch</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => startEdit('legacy', legacyYoutubeUrl, `YouTube Video (${legacyVideoId})`)}
                       className="p-1.5 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                       title="Edit"
@@ -590,6 +610,17 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
+                </div>
+              )}
+              {playingVideoKey === 'legacy' && editingKey !== 'legacy' && (
+                <div className="mt-3 aspect-video w-full overflow-hidden rounded-lg border border-gray-200 bg-black">
+                  <iframe
+                    src={`https://www.youtube.com/embed/${legacyVideoId}?rel=0`}
+                    title={`YouTube Video (${legacyVideoId})`}
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
                 </div>
               )}
             </div>
@@ -643,6 +674,24 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
                   <div className="flex items-center gap-1 shrink-0">
                     <button
                       type="button"
+                      onClick={() => setPlayingVideoKey(playingVideoKey === item.tempId ? null : item.tempId)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
+                      title={playingVideoKey === item.tempId ? 'Hide video' : 'Watch video'}
+                    >
+                      {playingVideoKey === item.tempId ? (
+                        <>
+                          <X className="w-3.5 h-3.5" />
+                          <span>Hide</span>
+                        </>
+                      ) : (
+                        <>
+                          <Play className="w-3.5 h-3.5 fill-current" />
+                          <span>Watch</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => startEdit(item.tempId, item.url, item.title)}
                       className="p-1.5 text-gray-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                       title="Edit"
@@ -658,6 +707,17 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
+                </div>
+              )}
+              {playingVideoKey === item.tempId && editingKey !== item.tempId && (
+                <div className="mt-3 aspect-video w-full overflow-hidden rounded-lg border border-gray-200 bg-black">
+                  <iframe
+                    src={`https://www.youtube.com/embed/${item.videoId}?rel=0`}
+                    title={item.title}
+                    className="h-full w-full"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
                 </div>
               )}
             </div>
@@ -717,6 +777,26 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
+                      {vid && (
+                        <button
+                          type="button"
+                          onClick={() => setPlayingVideoKey(playingVideoKey === item.id ? null : item.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
+                          title={playingVideoKey === item.id ? 'Hide video' : 'Watch video'}
+                        >
+                          {playingVideoKey === item.id ? (
+                            <>
+                              <X className="w-3.5 h-3.5" />
+                              <span>Hide</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play className="w-3.5 h-3.5 fill-current" />
+                              <span>Watch</span>
+                            </>
+                          )}
+                        </button>
+                      )}
                       <a
                         href={item.url}
                         target="_blank"
@@ -743,6 +823,17 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
                         <Trash2 className="w-4 h-4" />
                       </button>
                     </div>
+                  </div>
+                )}
+                {vid && playingVideoKey === item.id && editingKey !== item.id && (
+                  <div className="mt-3 aspect-video w-full overflow-hidden rounded-lg border border-gray-200 bg-black">
+                    <iframe
+                      src={`https://www.youtube.com/embed/${vid}?rel=0`}
+                      title={item.name}
+                      className="h-full w-full"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                    />
                   </div>
                 )}
               </div>
