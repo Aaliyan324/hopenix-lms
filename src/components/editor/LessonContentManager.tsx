@@ -152,7 +152,7 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
 
     setIsSubmittingYt(true);
     try {
-      const res = await apiFetch<{ media: Media }>('/api/media/youtube', {
+      const res = await apiFetch<{ media: Media }>('/media/youtube', {
         method: 'POST',
         body: JSON.stringify({ lessonId, url: trimmedUrl, title }),
       });
@@ -184,7 +184,7 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
       formData.append('file', file);
       formData.append('lessonId', lessonId);
 
-      const res = await apiFetch<{ media: Media }>('/api/media/upload', {
+      const res = await apiFetch<{ media: Media }>('/media/upload', {
         method: 'POST',
         body: formData,
       });
@@ -242,7 +242,7 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
 
     setIsSavingEdit(true);
     try {
-      const res = await apiFetch<{ media: Media }>(`/api/media/${editingKey}`, {
+      const res = await apiFetch<{ media: Media }>(`/media/${editingKey}`, {
         method: 'PUT',
         body: JSON.stringify({
           url: trimmedUrl,
@@ -271,7 +271,7 @@ export const LessonContentManager: React.FC<LessonContentManagerProps> = ({
         onPendingYouTubeRemove?.(deleteTarget.tempId);
         showToast('YouTube video removed.', 'success');
       } else {
-        await apiFetch(`/api/media/${deleteTarget.item.id}`, { method: 'DELETE' });
+        await apiFetch(`/media/${deleteTarget.item.id}`, { method: 'DELETE' });
         onMediaDeleted(deleteTarget.item.id);
         showToast('Content item removed.', 'success');
       }

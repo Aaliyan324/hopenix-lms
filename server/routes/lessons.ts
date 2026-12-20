@@ -360,8 +360,14 @@ router.patch('/:id', authenticateToken, requireLessonEditPermission, async (req:
       updateData.published = published;
     }
 
-    if (typeof order === 'number') updateData.order = order;
-    if (lessonNumber !== undefined) updateData.lessonNumber = parseInt(lessonNumber, 10);
+    if (typeof order === 'number' && Number.isFinite(order)) updateData.order = order;
+    if (lessonNumber !== undefined && lessonNumber !== null && lessonNumber !== '') {
+      const parsedLessonNumber = parseInt(String(lessonNumber), 10);
+      if (!Number.isFinite(parsedLessonNumber) || parsedLessonNumber < 1) {
+        return res.status(400).json({ error: 'Lesson number must be a positive integer.' });
+      }
+      updateData.lessonNumber = parsedLessonNumber;
+    }
     if (readingTime !== undefined) updateData.readingTime = readingTime;
 
     const updatedLesson = await prisma.lesson.update({
